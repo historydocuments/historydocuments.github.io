@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FNAF: Eternal Nights — Night 5 Nightmare Timer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#09090d',
+                        card: '#111218',
+                        borderDark: '#1f222e',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Subtle CRT scanline overlay (toggleable) */
+        .crt-overlay {
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.28) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.03),
+                rgba(0, 255, 0, 0.01),
+                rgba(0, 0, 255, 0.03)
+            );
+            background-size: 100% 3px, 6px 100%;
+        }
+
+        /* Custom subtle range slider styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: #1f222e;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #e11d48;
+            margin-top: -5px;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(225, 29, 72, 0.6);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+        .rec-dot {
+            animation: pulseGlow 1.6s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-obsidian text-slate-100 min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 selection:bg-rose-500/30 selection:text-rose-200 relative overflow-x-hidden">
+
+    <!-- Optional CRT Scanlines Layer -->
+    <div id="crtLayer" class="crt-overlay pointer-events-none fixed inset-0 z-50 opacity-70 transition-opacity duration-300"></div>
+
+    <!-- Ambient Radial Glow behind the main card -->
+    <div id="ambientGlow" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full bg-rose-600/10 blur-[120px] pointer-events-none transition-colors duration-700"></div>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-2xl bg-card/90 backdrop-blur-xl border border-borderDark rounded-3xl shadow-2xl p-6 sm:p-8 relative z-10 transition-all duration-500">
+        
+        <!-- Top Security Camera / Mode Header -->
+        <header class="flex flex-wrap items-center justify-between gap-3 pb-6 border-b border-borderDark/80">
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-rose-950/50 border border-rose-800/40 text-rose-400 text-xs font-mono uppercase tracking-wider">
+                    <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                    <span id="statusLabel">STANDBY</span>
+                </div>
+                <span class="text-xs font-mono text-slate-400 uppercase tracking-widest hidden sm:inline">CAM 01 // OFFICE</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold tracking-wider uppercase px-2.5 py-1 rounded-lg bg-slate-800/80 text-slate-300 border border-slate-700/60">
+                    Night 5 • Nightmare
+                </span>
+                <button id="toggleSettingsBtn" title="Timer Settings & Hotkeys" class="p-2 rounded-xl bg-slate-800/60 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/50 transition active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Center Digital Clock Display -->
+        <section class="py-8 sm:py-10 flex flex-col items-center justify-center text-center relative">
+            <p class="text-xs font-mono uppercase tracking-[0.25em] text-slate-400 mb-2">
+                Simulated Shift Time
+            </p>
+            
+            <!-- Main 24-Hour Digital Clock -->
+            <div class="relative flex items-baseline justify-center select-none">
+                <div id="inGameClock" class="font-mono font-extrabold text-7xl sm:text-8xl md:text-9xl tracking-tight text-rose-500 drop-shadow-[0_0_25px_rgba(244,63,94,0.35)] transition-colors duration-500">
+                    00:00
+                </div>
+                <span id="amIndicator" class="ml-3 font-mono text-lg sm:text-xl font-bold text-slate-500">
+                    AM
+                </span>
+            </div>
+
+            <!-- Shift Complete Banner (Hidden until 06:00) -->
+            <div id="winBanner" class="hidden mt-3 px-4 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono text-xs sm:text-sm tracking-wider uppercase animate-bounce">
+                ★ 06:00 REACHED — NIGHT 5 SURVIVED ★
+            </div>
+
+            <!-- Secondary Real-Time Metrics -->
+            <div class="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3 w-full max-w-lg">
+                <div class="bg-obsidian/70 border border-borderDark rounded-2xl p-3 text-center">
+                    <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Real Elapsed</div>
+                    <div id="realElapsed" class="font-mono text-base sm:text-lg font-bold text-slate-200 mt-0.5">00:00.0</div>
+                </div>
+                <div class="bg-obsidian/70 border border-borderDark rounded-2xl p-3 text-center">
+                    <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Remaining</div>
+                    <div id="realRemaining" class="font-mono text-base sm:text-lg font-bold text-amber-400 mt-0.5">10:48.0</div>
+                </div>
+                <div class="col-span-2 sm:col-span-1 bg-obsidian/70 border border-borderDark rounded-2xl p-3 text-center">
+                    <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Pace Ratio</div>
+                    <div id="paceDisplay" class="font-mono text-base sm:text-lg font-bold text-slate-300 mt-0.5">1.80s / min</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Progress Bar & Hourly Milestones (00:00 to 06:00) -->
+        <section class="mb-8">
+            <div class="flex justify-between items-center text-xs font-mono text-slate-400 mb-2">
+                <span>SHIFT PROGRESS</span>
+                <span id="percentText" class="text-slate-200 font-bold">0.0%</span>
+            </div>
+
+            <!-- Track -->
+            <div class="w-full h-3.5 bg-obsidian rounded-full p-0.5 border border-borderDark overflow-hidden relative">
+                <div id="progressBar" class="h-full w-0 rounded-full bg-gradient-to-r from-rose-600 via-rose-500 to-amber-500 transition-all duration-100 ease-linear shadow-[0_0_12px_rgba(244,63,94,0.6)]"></div>
+            </div>
+
+            <!-- Hourly Tick Markers -->
+            <div class="grid grid-cols-7 text-center mt-2.5 font-mono text-[11px] sm:text-xs select-none" id="milestonesRow">
+                <div data-hour="0" class="milestone text-rose-400 font-bold">00:00</div>
+                <div data-hour="1" class="milestone text-slate-500 transition-colors">01:00</div>
+                <div data-hour="2" class="milestone text-slate-500 transition-colors">02:00</div>
+                <div data-hour="3" class="milestone text-slate-500 transition-colors">03:00</div>
+                <div data-hour="4" class="milestone text-slate-500 transition-colors">04:00</div>
+                <div data-hour="5" class="milestone text-slate-500 transition-colors">05:00</div>
+                <div data-hour="6" class="milestone text-slate-500 transition-colors">06:00</div>
+            </div>
+        </section>
+
+        <!-- Primary Controls & Keycap Badges -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <!-- Start / Pause Button -->
+            <button id="startPauseBtn" class="sm:col-span-2 flex items-center justify-center gap-3 py-3.5 px-5 rounded-2xl bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white font-semibold text-base shadow-lg shadow-rose-950/50 transition cursor-pointer">
+                <span id="startPauseIcon">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                </span>
+                <span id="startPauseText">Start Night</span>
+                <kbd id="startKeyBadge" class="ml-1 px-2 py-0.5 text-xs font-mono font-semibold bg-black/30 border border-white/20 rounded-md text-rose-100 shadow-inner">
+                    SPACE
+                </kbd>
+            </button>
+
+            <!-- Reset Button -->
+            <button id="resetBtn" class="flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 active:scale-[0.99] text-slate-200 font-semibold text-base border border-slate-700/70 transition cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                </svg>
+                <span>Reset</span>
+                <kbd id="resetKeyBadge" class="px-2 py-0.5 text-xs font-mono font-semibold bg-obsidian/80 border border-slate-600/60 rounded-md text-slate-300">
+                    R
+                </kbd>
+            </button>
+        </section>
+
+        <!-- Collapsible Settings Panel -->
+        <section id="settingsPanel" class="hidden mt-6 pt-6 border-t border-borderDark/80 space-y-5 animate-fadeIn">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xs font-mono uppercase tracking-widest text-slate-400">Calibration & Preferences</h2>
+                <button id="restoreDefaultsBtn" class="text-xs text-rose-400 hover:text-rose-300 underline underline-offset-2 font-mono">
+                    Reset Defaults
+                </button>
+            </div>
+
+            <!-- Clock Speed Slider (1.50s to 1.80s, default 1.80s) -->
+            <div class="bg-obsidian/70 border border-borderDark rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <label for="speedSlider" class="text-sm font-medium text-slate-200">
+                        Seconds per In-Game Minute
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <span id="speedValueLabel" class="font-mono text-sm font-bold text-rose-400 bg-rose-950/50 border border-rose-800/40 px-2.5 py-0.5 rounded-lg">
+                            1.80s
+                        </span>
+                    </div>
+                </div>
+                <input id="speedSlider" type="range" min="1.40" max="2.00" step="0.01" value="1.80" class="w-full">
+                <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-1.5">
+                    <span>1.50s (Fast Lobby)</span>
+                    <span class="text-slate-400">1.80s (Default Night 5)</span>
+                    <span>2.00s</span>
+                </div>
+            </div>
+
+            <!-- Custom Hotkey Binding & Toggles Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <!-- Rebind Start/Pause Hotkey -->
+                <div class="bg-obsidian/70 border border-borderDark rounded-2xl p-3.5 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-medium text-slate-200">Start / Pause Key</div>
+                        <div class="text-[11px] text-slate-500">Click button to rebind</div>
+                    </div>
+                    <button id="rebindStartBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/70 font-mono text-xs font-bold text-slate-200 transition">
+                        SPACE
+                    </button>
+                </div>
+
+                <!-- Rebind Reset Hotkey -->
+                <div class="bg-obsidian/70 border border-borderDark rounded-2xl p-3.5 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-medium text-slate-200">Reset Key</div>
+                        <div class="text-[11px] text-slate-500">Click button to rebind</div>
+                    </div>
+                    <button id="rebindResetBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/70 font-mono text-xs font-bold text-slate-200 transition">
+                        R
+                    </button>
+                </div>
+
+                <!-- Hourly Audio Chime Toggle -->
+                <label class="bg-obsidian/70 border border-borderDark rounded-2xl p-3.5 flex items-center justify-between cursor-pointer select-none">
+                    <div>
+                        <div class="text-xs font-medium text-slate-200">Hourly Chime & 6AM Bell</div>
+                        <div class="text-[11px] text-slate-500">Subtle synth tone each hour</div>
+                    </div>
+                    <input id="audioToggle" type="checkbox" checked class="w-4 h-4 accent-rose-600 rounded cursor-pointer">
+                </label>
+
+                <!-- CRT Scanline Effect Toggle -->
+                <label class="bg-obsidian/70 border border-borderDark rounded-2xl p-3.5 flex items-center justify-between cursor-pointer select-none">
+                    <div>
+                        <div class="text-xs font-medium text-slate-200">Monitor Scanlines</div>
+                        <div class="text-[11px] text-slate-500">Subtle security CRT overlay</div>
+                    </div>
+                    <input id="crtToggle" type="checkbox" checked class="w-4 h-4 accent-rose-600 rounded cursor-pointer">
+                </label>
+            </div>
+        </section>
+    </main>
+
+    <!-- Subtle Footer Hint -->
+    <footer class="mt-5 text-center text-xs text-slate-500 font-mono relative z-10">
+        Press <span id="footerStartHint" class="text-slate-300 font-semibold">SPACE</span> when the night begins • <span id="footerResetHint" class="text-slate-300 font-semibold">R</span> to reset
+    </footer>
+
+    <script>
+        /**
+         * FNAF: Eternal Nights - Night 5 Nightmare Mode Timer
+         * Uses high-precision performance.now() delta tracking so tab backgrounding
+         * or frame drops never cause clock drift.
+         */
+        (() => {
+            // Constants
+            const TOTAL_IN_GAME_MINUTES = 360; // 00:00 to 06:00 = 6 hours = 360 minutes
+
+            // State
+            let secondsPerGameMinute = 1.80;
+            let isRunning = false;
+            let isFinished = false;
+            let elapsedRealMs = 0;
+            let lastFrameTimestamp = null;
+            let animationFrameId = null;
+            let lastAnnouncedHour = 0;
+
+            // Keybind Configuration (stores KeyboardEvent.code)
+            let startPauseKeyCode = 'Space';
+            let resetKeyCode = 'KeyR';
+            let listeningForRebind = null; // 'start' | 'reset' | null
+
+            // Audio Context (lazy initialized on user interaction)
+            let audioCtx = null;
+
+            // DOM Elements
+            const inGameClockEl = document.getElementById('inGameClock');
+            const amIndicatorEl = document.getElementById('amIndicator');
+            const realElapsedEl = document.getElementById('realElapsed');
+            const realRemainingEl = document.getElementById('realRemaining');
+            const paceDisplayEl = document.getElementById('paceDisplay');
+            const progressBarEl = document.getElementById('progressBar');
+            const percentTextEl = document.getElementById('percentText');
+            const statusDotEl = document.getElementById('statusDot');
+            const statusLabelEl = document.getElementById('statusLabel');
+            const ambientGlowEl = document.getElementById('ambientGlow');
+            const winBannerEl = document.getElementById('winBanner');
+            const milestonesEls = document.querySelectorAll('.milestone');
+
+            const startPauseBtn = document.getElementById('startPauseBtn');
+            const startPauseText = document.getElementById('startPauseText');
+            const startPauseIcon = document.getElementById('startPauseIcon');
+            const resetBtn = document.getElementById('resetBtn');
+
+            const toggleSettingsBtn = document.getElementById('toggleSettingsBtn');
+            const settingsPanel = document.getElementById('settingsPanel');
+            const speedSlider = document.getElementById('speedSlider');
+            const speedValueLabel = document.getElementById('speedValueLabel');
+            const restoreDefaultsBtn = document.getElementById('restoreDefaultsBtn');
+
+            const rebindStartBtn = document.getElementById('rebindStartBtn');
+            const rebindResetBtn = document.getElementById('rebindResetBtn');
+            const startKeyBadge = document.getElementById('startKeyBadge');
+            const resetKeyBadge = document.getElementById('resetKeyBadge');
+            const footerStartHint = document.getElementById('footerStartHint');
+            const footerResetHint = document.getElementById('footerResetHint');
+
+            const audioToggle = document.getElementById('audioToggle');
+            const crtToggle = document.getElementById('crtToggle');
+            const crtLayer = document.getElementById('crtLayer');
+
+            // Format KeyboardEvent.code into a clean human-readable keycap label
+            function formatKeyCode(code) {
+                if (code === 'Space') return 'SPACE';
+                if (code.startsWith('Key')) return code.slice(3).toUpperCase();
+                if (code.startsWith('Digit')) return code.slice(5);
+                if (code.startsWith('Numpad')) return 'NUM ' + code.slice(6);
+                if (code === 'Enter') return 'ENTER';
+                if (code === 'ShiftLeft' || code === 'ShiftRight') return 'SHIFT';
+                if (code === 'ControlLeft' || code === 'ControlRight') return 'CTRL';
+                if (code === 'AltLeft' || code === 'AltRight') return 'ALT';
+                return code.toUpperCase();
+            }
+
+            // Synthesize subtle Web Audio chimes (no external audio files needed)
+            function playChime(type = 'hour') {
+                if (!audioToggle.checked) return;
+                try {
+                    if (!audioCtx) {
+                        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    }
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+
+                    const now = audioCtx.currentTime;
+
+                    if (type === 'hour') {
+                        // Subtle deep security pulse chime
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(523.25, now); // C5
+                        osc.frequency.exponentialRampToValueAtTime(392.00, now + 0.35); // G4
+
+                        gain.gain.setValueAtTime(0.001, now);
+                        gain.gain.linearRampToValueAtTime(0.12, now + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.6);
+                    } else if (type === 'win') {
+                        // Classic 6 AM triumphant chime arpeggio
+                        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                        notes.forEach((freq, idx) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            const startTime = now + idx * 0.16;
+
+                            osc.type = 'triangle';
+                            osc.frequency.setValueAtTime(freq, startTime);
+
+                            gain.gain.setValueAtTime(0.001, startTime);
+                            gain.gain.linearRampToValueAtTime(0.16, startTime + 0.03);
+                            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 1.1);
+
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start(startTime);
+                            osc.stop(startTime + 1.15);
+                        });
+                    }
+                } catch (e) {
+                    // Fail silently if browser blocks audio
+                }
+            }
+
+            // Format milliseconds as MM:SS.d
+            function formatRealTime(ms) {
+                const clampedMs = Math.max(0, ms);
+                const totalSeconds = clampedMs / 1000;
+                const mins = Math.floor(totalSeconds / 60);
+                const secs = Math.floor(totalSeconds % 60);
+                const tenths = Math.floor((clampedMs % 1000) / 100);
+                return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+            }
+
+            // Update visual theme accents dynamically as 06:00 approaches
+            function updateColorPhase(currentHour, completed) {
+                if (completed) {
+                    inGameClockEl.className = 'font-mono font-extrabold text-7xl sm:text-8xl md:text-9xl tracking-tight text-emerald-400 drop-shadow-[0_0_30px_rgba(52,211,153,0.45)] transition-colors duration-500';
+                    progressBarEl.className = 'h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-100 ease-linear shadow-[0_0_15px_rgba(52,211,153,0.65)]';
+                    ambientGlowEl.className = 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[540px] h-[540px] rounded-full bg-emerald-500/15 blur-[120px] pointer-events-none transition-colors duration-700';
+                } else if (currentHour >= 4) {
+                    // 04:00 - 05:59: Intense Amber/Gold final stretch
+                    inGameClockEl.className = 'font-mono font-extrabold text-7xl sm:text-8xl md:text-9xl tracking-tight text-amber-400 drop-shadow-[0_0_25px_rgba(251,191,36,0.38)] transition-colors duration-500';
+                    progressBarEl.className = 'h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-500 to-amber-300 transition-all duration-100 ease-linear shadow-[0_0_14px_rgba(251,191,36,0.6)]';
+                    ambientGlowEl.className = 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full bg-amber-500/12 blur-[120px] pointer-events-none transition-colors duration-700';
+                } else {
+                    // 00:00 - 03:59: Crimson Nightmare Glow
+                    inGameClockEl.className = 'font-mono font-extrabold text-7xl sm:text-8xl md:text-9xl tracking-tight text-rose-500 drop-shadow-[0_0_25px_rgba(244,63,94,0.35)] transition-colors duration-500';
+                    progressBarEl.className = 'h-full rounded-full bg-gradient-to-r from-rose-600 via-rose-500 to-amber-500 transition-all duration-100 ease-linear shadow-[0_0_12px_rgba(244,63,94,0.6)]';
+                    ambientGlowEl.className = 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full bg-rose-600/10 blur-[120px] pointer-events-none transition-colors duration-700';
+                }
+            }
+
+            // Render UI based on current elapsedRealMs
+            function render() {
+                const totalRealDurationMs = TOTAL_IN_GAME_MINUTES * secondsPerGameMinute * 1000;
+                const clampedElapsedMs = Math.min(elapsedRealMs, totalRealDurationMs);
+                const remainingMs = Math.max(0, totalRealDurationMs - clampedElapsedMs);
+
+                // Calculate simulated in-game minutes (0 to 360)
+                const rawInGameMinutes = clampedElapsedMs / (secondsPerGameMinute * 1000);
+                const flooredMinutes = Math.min(TOTAL_IN_GAME_MINUTES, Math.floor(rawInGameMinutes));
+
+                const hours = Math.floor(flooredMinutes / 60);
+                const minutes = flooredMinutes % 60;
+
+                // Update 24-hour clock string (00:00 -> 06:00)
+                inGameClockEl.textContent = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+
+                // Trigger hourly sound cues
+                if (hours > lastAnnouncedHour && hours < 6) {
+                    lastAnnouncedHour = hours;
+                    playChime('hour');
+                }
+
+                // Update real-world timers
+                realElapsedEl.textContent = formatRealTime(clampedElapsedMs);
+                realRemainingEl.textContent = formatRealTime(remainingMs);
+                paceDisplayEl.textContent = `${secondsPerGameMinute.toFixed(2)}s / min`;
+
+                // Progress bar & percentage
+                const progressPct = Math.min(100, (clampedElapsedMs / totalRealDurationMs) * 100);
+                progressBarEl.style.width = `${progressPct}%`;
+                percentTextEl.textContent = `${progressPct.toFixed(1)}%`;
+
+                // Update hourly milestones
+                milestonesEls.forEach(el => {
+                    const milestoneHour = parseInt(el.dataset.hour, 10);
+                    if (hours >= milestoneHour) {
+                        if (isFinished && milestoneHour === 6) {
+                            el.className = 'milestone text-emerald-400 font-bold transition-colors';
+                        } else if (milestoneHour >= 4) {
+                            el.className = 'milestone text-amber-400 font-bold transition-colors';
+                        } else {
+                            el.className = 'milestone text-rose-400 font-bold transition-colors';
+                        }
+                    } else {
+                        el.className = 'milestone text-slate-500 transition-colors';
+                    }
+                });
+
+                updateColorPhase(hours, isFinished);
+            }
+
+            // Update button and status indicator states
+            function updateControlsUI() {
+                if (isFinished) {
+                    statusDotEl.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                    statusLabelEl.textContent = 'SHIFT COMPLETE';
+                    winBannerEl.classList.remove('hidden');
+
+                    startPauseText.textContent = 'Completed';
+                    startPauseIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+                    startPauseBtn.className = 'sm:col-span-2 flex items-center justify-center gap-3 py-3.5 px-5 rounded-2xl bg-emerald-600/90 text-white font-semibold text-base shadow-lg shadow-emerald-950/50 transition cursor-default';
+                } else if (isRunning) {
+                    statusDotEl.className = 'w-2 h-2 rounded-full bg-rose-500 rec-dot';
+                    statusLabelEl.textContent = 'ACTIVE SHIFT';
+                    winBannerEl.classList.add('hidden');
+
+                    startPauseText.textContent = 'Pause Timer';
+                    startPauseIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`;
+                    startPauseBtn.className = 'sm:col-span-2 flex items-center justify-center gap-3 py-3.5 px-5 rounded-2xl bg-amber-600 hover:bg-amber-500 active:scale-[0.99] text-white font-semibold text-base shadow-lg shadow-amber-950/50 transition cursor-pointer';
+                } else {
+                    statusDotEl.className = elapsedRealMs > 0 ? 'w-2 h-2 rounded-full bg-amber-400' : 'w-2 h-2 rounded-full bg-slate-500';
+                    statusLabelEl.textContent = elapsedRealMs > 0 ? 'PAUSED' : 'STANDBY';
+                    winBannerEl.classList.add('hidden');
+
+                    startPauseText.textContent = elapsedRealMs > 0 ? 'Resume Night' : 'Start Night';
+                    startPauseIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+                    startPauseBtn.className = 'sm:col-span-2 flex items-center justify-center gap-3 py-3.5 px-5 rounded-2xl bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white font-semibold text-base shadow-lg shadow-rose-950/50 transition cursor-pointer';
+                }
+            }
+
+            // Animation Frame Loop
+            function tick(now) {
+                if (!isRunning) return;
+
+                if (lastFrameTimestamp !== null) {
+                    const deltaMs = now - lastFrameTimestamp;
+                    elapsedRealMs += deltaMs;
+                }
+                lastFrameTimestamp = now;
+
+                const totalRealDurationMs = TOTAL_IN_GAME_MINUTES * secondsPerGameMinute * 1000;
+                if (elapsedRealMs >= totalRealDurationMs) {
+                    elapsedRealMs = totalRealDurationMs;
+                    isRunning = false;
+                    isFinished = true;
+                    lastFrameTimestamp = null;
+                    render();
+                    updateControlsUI();
+                    playChime('win');
+                    return;
+                }
+
+                render();
+                animationFrameId = requestAnimationFrame(tick);
+            }
+
+            // Start or Pause Toggle
+            function toggleStartPause() {
+                if (isFinished) {
+                    // If already finished at 06:00, pressing start again resets and starts fresh
+                    resetTimer();
+                    startTimer();
+                    return;
+                }
+
+                if (isRunning) {
+                    pauseTimer();
+                } else {
+                    startTimer();
+                }
+            }
+
+            function startTimer() {
+                if (isRunning || isFinished) return;
+                isRunning = true;
+                lastFrameTimestamp = performance.now();
+                updateControlsUI();
+                animationFrameId = requestAnimationFrame(tick);
+            }
+
+            function pauseTimer() {
+                if (!isRunning) return;
+                isRunning = false;
+                lastFrameTimestamp = null;
+                if (animationFrameId) {
+                    cancelAnimationFrame(animationFrameId);
+                }
+                updateControlsUI();
+            }
+
+            function resetTimer() {
+                isRunning = false;
+                isFinished = false;
+                elapsedRealMs = 0;
+                lastFrameTimestamp = null;
+                lastAnnouncedHour = 0;
+                if (animationFrameId) {
+                    cancelAnimationFrame(animationFrameId);
+                }
+                render();
+                updateControlsUI();
+            }
+
+            // Sync Keybind Labels across UI
+            function updateKeybindBadges() {
+                const startLabel = formatKeyCode(startPauseKeyCode);
+                const resetLabel = formatKeyCode(resetKeyCode);
+
+                startKeyBadge.textContent = startLabel;
+                resetKeyBadge.textContent = resetLabel;
+                rebindStartBtn.textContent = startLabel;
+                rebindResetBtn.textContent = resetLabel;
+                footerStartHint.textContent = startLabel;
+                footerResetHint.textContent = resetLabel;
+            }
+
+            // Event Listeners: Buttons
+            startPauseBtn.addEventListener('click', () => {
+                startPauseBtn.blur();
+                toggleStartPause();
+            });
+
+            resetBtn.addEventListener('click', () => {
+                resetBtn.blur();
+                resetTimer();
+            });
+
+            toggleSettingsBtn.addEventListener('click', () => {
+                settingsPanel.classList.toggle('hidden');
+            });
+
+            // Speed Slider Calibration
+            speedSlider.addEventListener('input', (e) => {
+                const newVal = parseFloat(e.target.value);
+                // Preserve proportional progress if adjusting mid-run
+                const oldTotalMs = TOTAL_IN_GAME_MINUTES * secondsPerGameMinute * 1000;
+                const progressRatio = elapsedRealMs / oldTotalMs;
+
+                secondsPerGameMinute = newVal;
+                speedValueLabel.textContent = `${secondsPerGameMinute.toFixed(2)}s`;
+
+                const newTotalMs = TOTAL_IN_GAME_MINUTES * secondsPerGameMinute * 1000;
+                elapsedRealMs = progressRatio * newTotalMs;
+                render();
+            });
+
+            // Restore Defaults
+            restoreDefaultsBtn.addEventListener('click', () => {
+                secondsPerGameMinute = 1.80;
+                speedSlider.value = '1.80';
+                speedValueLabel.textContent = '1.80s';
+                startPauseKeyCode = 'Space';
+                resetKeyCode = 'KeyR';
+                audioToggle.checked = true;
+                crtToggle.checked = true;
+                crtLayer.classList.remove('opacity-0');
+                crtLayer.classList.add('opacity-70');
+                updateKeybindBadges();
+                render();
+            });
+
+            // CRT Scanline Toggle
+            crtToggle.addEventListener('change', (e) => {
+                if (e.target.checked) {
+                    crtLayer.classList.remove('opacity-0');
+                    crtLayer.classList.add('opacity-70');
+                } else {
+                    crtLayer.classList.remove('opacity-70');
+                    crtLayer.classList.add('opacity-0');
+                }
+            });
+
+            // Keybind Rebinding Flow
+            rebindStartBtn.addEventListener('click', () => {
+                listeningForRebind = 'start';
+                rebindStartBtn.textContent = 'PRESS KEY...';
+                rebindStartBtn.classList.add('border-rose-500', 'text-rose-400');
+            });
+
+            rebindResetBtn.addEventListener('click', () => {
+                listeningForRebind = 'reset';
+                rebindResetBtn.textContent = 'PRESS KEY...';
+                rebindResetBtn.classList.add('border-rose-500', 'text-rose-400');
+            });
+
+            // Global Keyboard Listener
+            window.addEventListener('keydown', (e) => {
+                // Ignore if typing inside an input element (other than range slider)
+                if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+
+                // Handle Key Rebinding Mode
+                if (listeningForRebind) {
+                    e.preventDefault();
+                    if (e.code !== 'Escape') {
+                        if (listeningForRebind === 'start') {
+                            startPauseKeyCode = e.code;
+                        } else if (listeningForRebind === 'reset') {
+                            resetKeyCode = e.code;
+                        }
+                    }
+                    listeningForRebind = null;
+                    rebindStartBtn.classList.remove('border-rose-500', 'text-rose-400');
+                    rebindResetBtn.classList.remove('border-rose-500', 'text-rose-400');
+                    updateKeybindBadges();
+                    return;
+                }
+
+                // Trigger Start/Pause Hotkey
+                if (e.code === startPauseKeyCode) {
+                    e.preventDefault();
+                    if (!e.repeat) {
+                        toggleStartPause();
+                    }
+                }
+
+                // Trigger Reset Hotkey
+                if (e.code === resetKeyCode) {
+                    e.preventDefault();
+                    if (!e.repeat) {
+                        resetTimer();
+                    }
+                }
+            });
+
+            // Initial Render
+            updateKeybindBadges();
+            render();
+            updateControlsUI();
+        })();
+    </script>
+</body>
+</html>
